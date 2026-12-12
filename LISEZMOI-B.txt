@@ -1,0 +1,45 @@
+ETINCEL' VERSION B (page sur GitHub Pages)
+
+Conseil : fais d'abord l'essai avec une COPIE de ton Sheet, pour ne pas toucher à l'installation actuelle.
+
+0) UN AUTRE SHEET POUR TESTER
+   - Dans Drive : clic droit sur ton Sheet > Créer une copie (ou crée un Sheet vide).
+   - Ouvre-le, puis Extensions > Apps Script. Vérifie en haut à droite que tu es sur le bon compte Google.
+   - Tu obtiendras une nouvelle adresse et une nouvelle clé admin. L'ancienne installation ne change pas.
+
+1) APPS SCRIPT
+   - Colle le nouveau Code.gs (il contient doPost et URL_FRONT). Pas besoin d'Index.html en version B.
+   - Lance installer() une première fois (autorise l'accès).
+   - Déployer > Nouveau déploiement > Application Web.
+     Exécuter en tant que : Moi. Accès : « Tout le monde » (pas « avec un compte Google »).
+   - Copie l'adresse du déploiement (elle finit par /exec).
+
+2) GITHUB (sans rien installer)
+   a. Sur github.com : New repository. Nom : etincel (un autre nom si celui-ci existe déjà). Laisse « Public ». Create repository.
+   b. Sur la page du dépôt : « uploading an existing file ».
+   c. Décompresse le zip, puis glisse les 6 fichiers dans la page :
+      index.html, config.js, sw.js, manifest.json, icone-192.png, icone-512.png
+      (envoie les fichiers eux-mêmes, pas le dossier). Clique Commit changes.
+   d. Settings > Pages > Source : « Deploy from a branch », branche main, dossier / (root). Save.
+   e. Attends une minute : l'adresse s'affiche en haut de la page Pages :
+      https://TON-COMPTE.github.io/etincel/
+
+3) RELIER LES DEUX
+   - GitHub : ouvre config.js > icône crayon. Remplace COLLE_ICI_L_ADRESSE_EXEC par l'adresse /exec (garde les guillemets). Commit changes.
+   - Apps Script : dans Code.gs, remplis URL_FRONT avec l'adresse GitHub Pages, avec le / final.
+     Exemple : const URL_FRONT = 'https://TON-COMPTE.github.io/etincel/';
+   - Déployer > Gérer les déploiements > crayon > Nouvelle version.
+   - Relance installer() : tu reçois par e-mail ton lien admin, qui pointe vers GitHub.
+
+4) TEST
+   - Ouvre le lien admin reçu, crée un événement, ouvre son QR code, inscris-toi avec un autre téléphone.
+   - Si rien ne s'affiche : vérifie que l'accès du déploiement est « Tout le monde » et que
+     l'adresse dans config.js finit bien par /exec.
+   - Si tu modifies la page sur GitHub et que l'ancienne s'affiche encore, attends une minute et recharge.
+
+5) INSTALLER SUR L'ÉCRAN D'ACCUEIL
+   - Android (Chrome) : menu ⋮ > « Installer l'application ».
+   - iPhone (Safari) : Partager > « Sur l'écran d'accueil ».
+   L'icône rouvre la dernière page consultée.
+
+Note : un dépôt public montre le code de la page, jamais les données (elles restent dans ton Sheet).
