@@ -130,6 +130,11 @@ function copiable(texte, parent) {
   const champ = el('input', '', parent, {value: texte, readOnly: true});
   champ.onclick = () => champ.select();
 }
+const MODES = {
+  mystere: ['Étincel\' mystère', 'Réciprocité à l\'aveugle : personne ne sait qui a pensé à qui, sauf si c\'est réciproque.'],
+  lumiere: ['Étincel\' en lumière', 'Invitation visible : tu peux proposer à quelqu\'un, et iel choisit de répondre ou non.']
+};
+const profilLocal = () => { try { return JSON.parse(memoire('profil_local') || 'null'); } catch (e) { return null; } };
 const voyant = (b, zone) => b.classList.toggle('ouvert', !!zone.firstChild);
 const jour = d => d.split('-').reverse().join('/');
 
@@ -211,33 +216,46 @@ function formulaire(eventId, cle) {
     el('h2', ev.nom);
     if (ev.etat === 'clos') return el('p', 'Cette Étincel\' est terminée.');
     el('p', 'Prises de contact du ' + jour(ev.debut) + ' au ' + jour(ev.fin) + ' inclus.');
+    const [nomMode, defMode] = MODES[ev.mode || 'mystere'];
+    const pm = el('p', '', app, {className: 'discret'});
+    el('b', nomMode, pm); pm.append(' : ' + defMode);
     const form = el('div', '', app, {className: 'carte'});
     const champs = {};
     [['nom', 'Prénom ou pseudo (celui que tu utilises)', 'text'], ['pronoms', 'Pronoms (facultatif) : iel, elle, il…', 'text'], ['mail', 'E-mail (facultatif, pour recevoir aussi ton lien personnel)', 'email'], ['tel', 'Téléphone (facultatif)', 'tel']]
       .forEach(([k, titre, type]) => { el('div', titre, form); champs[k] = el('input', '', form, {type}); });
+    const enregistre = profilLocal();
     el('div', 'Messagerie (facultatif)', form);
     champs.appli = el('select', '', form);
     ['', 'Snapchat', 'Signal', 'Telegram', 'Discord', 'Autre']
       .forEach(m => el('option', m || 'Choisir…', champs.appli, {value: m}));
     champs.msg = el('input', '', form, {type: 'text', placeholder: 'Identifiant ou pseudo'});
+    if (enregistre) Object.keys(champs).forEach(k => { if (enregistre[k]) champs[k].value = enregistre[k]; });
     const coche = texte => {
       const l = el('label', '', form, {className: 'coche'});
       const x = el('input', '', l, {type: 'checkbox'});
       el('span', ' ' + texte, l);
       return x;
     };
+    const garder = coche('Garder mon profil sur ce téléphone pour les prochaines inscriptions (il reste sur ce téléphone).');
+    garder.checked = !!enregistre;
+    if (enregistre) el('button', 'Oublier le profil enregistré', form, {className: 'danger'}).onclick = () => { memoire('profil_local', ''); formulaire(eventId, cle); };
+    el('br', '', form);
     const majeur = coche('J\'ai 18 ans ou plus.');
-    const accord = coche('J\'accepte que mon prénom ou pseudo et mes pronoms apparaissent aux personnes inscrites.');
+    const accord = coche('J\'accepte que mon prénom ou pseudo et mes pronoms apparaissent aux participant·es.');
     const suite = ev.mention === 'suite'
       ? coche('(Facultatif) J\'accepte que mon e-mail ou mon téléphone serve aussi, après l\'Étincel\', à me prévenir d\'événements ultérieurs.') : null;
-    el('p', 'Tes coordonnées servent uniquement pendant la durée de l\'Étincel\' et ne sont partagées qu\'avec les personnes que tu choisis.', form);
+    el('p', 'Tes coordonnées servent uniquement pendant la durée de l\'Étincel\' et ne sont partagées qu\'avec les personnes que tu choisis. L\'admin principal·e peut les voir pour les corriger ou les supprimer à ta demande.', form);
     const b = el('button', 'Participer à l\'Étincel\'', form);
     b.onclick = () => {
       const f = {admin: cle, majeur: majeur.checked, accord: accord.checked, suite: !!suite && suite.checked};
       Object.keys(champs).forEach(k => f[k] = champs[k].value);
       b.disabled = true;
       google.script.run
-        .withSuccessHandler(token => { memoire('profil_' + eventId, token); profil(token, true); })
+        .withSuccessHandler(token => {
+          memoire('profil_' + eventId, token);
+          memoire('profil_local', garder.checked ? JSON.stringify(['nom', 'pronoms', 'mail', 'tel', 'appli', 'msg'].reduce((o, k) => (o[k] = champs[k].value, o), {})) : '');
+          profil(token, true);
+        })
         .withFailureHandler(e => { b.disabled = false; alert(e.message.replace(/^Error: /, '')); })
         .inscrire(eventId, f);
     };
@@ -300,14 +318,34 @@ function profil(token, nouveau) {
       el('p', d.event.etat === 'attente'
         ? 'Les inscriptions sont ouvertes. Les prises de contact commencent le ' + jour(d.event.debut) + '.'
         : 'Les coordonnées s\'affichent quand le partage est réciproque.', app, {className: 'discret'});
+      const [nm, dm] = MODES[d.event.mode || 'mystere'];
+      const pm = el('p', '', app, {className: 'discret'}); el('b', nm, pm); pm.append(' : ' + dm);
+      if (d.moi.pause) el('p', 'Tu es en pause : tu restes dans la liste, mais personne ne peut partager avec toi et tu ne peux pas partager non plus.', app, {style: 'font-weight:600'});
+      el('button', d.moi.pause ? 'Réactiver les demandes' : 'Mettre mes demandes en pause', app, {className: d.moi.pause ? '' : 'danger'}).onclick = () =>
+        appel('mettreEnPause', [token, !d.moi.pause], () => profil(token));
       el('button', 'Actualiser').onclick = () => profil(token);
       if (!d.autres.length) el('p', 'Aucune autre inscription pour l\'instant.');
     }
-    d.autres.forEach(a => {
+    d.autres.slice().sort((x, y) => (y.invite ? 1 : 0) - (x.invite ? 1 : 0)).forEach(a => {
       const c = el('div', '', app, {className: 'carte'});
       const titre = el('h3', a.nom, c);
+      if (a.invite) el('span', '', titre, {className: 'puce', title: 'Invitation'});
       if (a.pronoms) el('span', a.pronoms, titre, {className: 'pronoms'});
-      if (d.event.etat === 'ouvert') partage(token, d, a, c);
+      if (a.invite) {
+        el('p', a.nom + ' aimerait partager ses coordonnées avec toi.', c, {style: 'font-weight:600'});
+        const mesCoord = Object.keys(NOMS).filter(k => d.moi[k]);
+        const oui = el('button', 'Partager aussi les miennes', c);
+        if (!mesCoord.length || d.moi.pause) { oui.disabled = true; oui.style.opacity = '.5'; el('p', 'Tu n\'as pas de coordonnées enregistrées à partager.', c, {className: 'discret'}); }
+        else oui.onclick = () => appel('enregistrerChoix', [token, a.ref, Object.fromEntries(mesCoord.map(k => [k, true]))], () => profil(token));
+        el('button', 'Pas pour l\'instant', c, {className: 'danger'}).onclick = () => appel('refuserInvitation', [token, a.ref], () => profil(token));
+      }
+      if (a.pause) el('p', 'En pause : ne souhaite pas être contactée pour l\'instant.', c, {className: 'discret'});
+      else if (d.event.etat === 'ouvert' && !d.moi.pause) partage(token, d, a, c);
+      if (a.attente) {
+        el('p', 'Proposition envoyée. En attente de réponse.', c, {className: 'discret'});
+        el('button', 'Retirer ma proposition', c, {className: 'danger'}).onclick = () =>
+          appel('enregistrerChoix', [token, a.ref, {}], () => profil(token));
+      }
       el('button', 'Signaler aux admins', c, {className: 'danger'}).onclick = e => {
         e.target.hidden = true;
         el('p', 'Que s\'est-il passé ? Tu peux décrire les faits, ce que tu ressens et ce dont tu as besoin. ' + (a.litLesSignalements
@@ -318,6 +356,7 @@ function profil(token, nouveau) {
           appel('signaler', [token, a.ref, motif.value], () => { alert('Signalement envoyé aux admins.'); profil(token); });
       };
     });
+    if (profilLocal()) el('button', 'Oublier mon profil enregistré sur ce téléphone', app, {className: 'danger'}).onclick = () => { memoire('profil_local', ''); profil(token); };
     el('button', 'Me retirer et effacer mes données', app, {className: 'danger'}).onclick = () => {
       if (confirm('Effacer ton profil de cet événement ?'))
         appel('seRetirer', [token], () => { memoire('profil_' + d.event.id, ''); app.textContent = 'Profil effacé.'; });
@@ -341,6 +380,8 @@ function partage(token, d, a, c) {
   Object.values(coches).forEach(x => x.onchange = () => {
     const v = {};
     Object.keys(coches).forEach(k => v[k] = coches[k].checked);
+    const premiere = !Object.values(a.jePartage).some(Boolean) && Object.values(v).some(Boolean);
+    if (d.event.mode === 'lumiere' && premiere && !a.invite && !confirm(a.nom + ' verra que tu as pensé à iel (ton prénom ou pseudo) et choisira de répondre ou non. Continuer ?')) return profil(token);
     etat.textContent = 'Enregistrement…';
     // Rechargement : la réciprocité peut faire apparaître ou disparaître des coordonnées.
     appel('enregistrerChoix', [token, a.ref, v], () => profil(token));
@@ -525,12 +566,17 @@ function liste(data) {
   const delai = el('input', '', f, {type: 'number', min: 0, max: 365, value: 0});
   el('div', 'Durée de l\'Étincel\' (jours)', f);
   const jours = el('input', '', f, {type: 'number', min: 1, max: 365, value: 7});
+  el('div', 'Mode de l\'Étincel\'', f);
+  const mode = el('select', '', f);
+  Object.keys(MODES).forEach(m => el('option', MODES[m][0], mode, {value: m}));
+  const defMode = el('p', MODES.mystere[1], f, {className: 'discret'});
+  mode.onchange = () => { defMode.textContent = MODES[mode.value][1]; };
   el('div', 'Phrase affichée à l\'inscription', f);
   const mention = el('select', '', f);
   el('option', 'Coordonnées pour cette Étincel\' uniquement', mention, {value: 'ephemere'});
   el('option', 'Aussi pour les événements ultérieurs (avec accord)', mention, {value: 'suite'});
   bouton('Créer', f, () =>
-    appel('adminCreer', [P.admin, nom.value, date.value, delai.value, jours.value, mention.value], admin));
+    appel('adminCreer', [P.admin, nom.value, date.value, delai.value, jours.value, mention.value, mode.value], admin));
   if (data.principal) carteTheme(data);
 }
 
@@ -565,6 +611,18 @@ function fiche(data, ev) {
       if (confirm('Modifier le nom et la date ? Si la nouvelle date de fin est passée, les coordonnées seront effacées dans la nuit, sans retour possible.'))
         appel('adminRenommer', [P.admin, ev.id, nomEv.value, dateEv.value], admin);
     });
+    const mc = el('div', '', app, {className: 'carte'});
+    el('h3', 'Mode de l\'Étincel\'', mc);
+    if (ev.etat === 'attente') {
+      const sel = el('select', '', mc);
+      Object.keys(MODES).forEach(m => el('option', MODES[m][0], sel, {value: m, selected: m === (ev.mode || 'mystere')}));
+      const df = el('p', MODES[ev.mode || 'mystere'][1], mc, {className: 'discret'});
+      sel.onchange = () => { df.textContent = MODES[sel.value][1]; };
+      bouton('Enregistrer', mc, () => appel('adminMode', [P.admin, ev.id, sel.value], admin));
+    } else {
+      const pm = el('p', '', mc); el('b', MODES[ev.mode || 'mystere'][0], pm); pm.append(' : ' + MODES[ev.mode || 'mystere'][1]);
+      el('p', 'Le mode ne peut plus changer une fois les prises de contact ouvertes.', mc, {className: 'discret'});
+    }
     const t = el('div', '', app, {className: 'carte'});
     el('h3', 'Durées', t);
     el('div', 'Délai avant la mise en relation de l\'Étincel\' (jours)', t);
