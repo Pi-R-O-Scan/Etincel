@@ -12,17 +12,22 @@
 
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap" rel="stylesheet">
 <style>
-  body{font-family:system-ui,sans-serif;margin:0 auto;max-width:520px;padding:0 16px 24px;color:#3d1f14;background:#fff6ec}
+  :root{--fond:#fff6ec;--texte:#3d1f14;--titre:#a8321a;--titre2:#7a3410;--bt:#c2410c;--bt2:#6b1f06;--bord:#f6d5b8;--bord2:#eab796;--discret:#8a6455;--pale:#ffe3c7;--pale2:#fcd9c4}
+  :root[data-theme=turquoise]{--fond:#eef8fd;--texte:#0f2f3d;--titre:#0a6a8c;--titre2:#08506b;--bt:#0b7fa6;--bt2:#075a78;--bord:#b9e0f0;--bord2:#8ccbe3;--discret:#4d7a8c;--pale:#d2eef9;--pale2:#b9e0f0}
+  :root[data-theme=violet]{--fond:#f8f3ff;--texte:#2e1a47;--titre:#6b21a8;--titre2:#4c1d95;--bt:#7e22ce;--bt2:#4c1d95;--bord:#e2d0f7;--bord2:#cdb0ee;--discret:#77608f;--pale:#eadcfb;--pale2:#e2d0f7}
+
+  body{font-family:system-ui,sans-serif;margin:0 auto;max-width:520px;padding:0 16px 24px;color:#3d1f14;background:var(--fond)}
   body::before{content:"";display:block;height:7px;margin:0 -16px 8px;box-shadow:0 1px 2px rgba(61,31,20,.2);background:linear-gradient(90deg,#000,#784f17,#5bcefa,#f5a9b8,#fff) left/22% 100% no-repeat,linear-gradient(90deg,#ff4d4d,#ff6a3d,#ff8a2e,#ffab24,#ffcc20,#f2e52e,#bfe043,#7fd35a,#45c77c,#2bbfa8,#2bb4d0,#3a9de8,#4f7fee,#6a63e6,#8653d6,#a24cc4) right/77% 100% no-repeat}
-  h2{color:#a8321a;margin:14px 0 6px} h3{margin:0 0 8px;color:#a8321a}
-  .carte{background:#fff;border:1px solid #f6d5b8;border-radius:18px;padding:14px;margin:12px 0;box-shadow:0 3px 10px rgba(168,50,26,.08)}
-  textarea,select,input:not([type=checkbox]){width:100%;box-sizing:border-box;padding:11px;margin:4px 0 10px;font-size:16px;border:1px solid #eab796;border-radius:12px;background:#fffdfb;color:inherit}
-  input[type=checkbox]{accent-color:#c2410c;width:18px;height:18px;vertical-align:middle}
-  button{padding:11px 18px;margin:6px 6px 4px 0;font-size:15px;font-weight:600;border:0;border-radius:999px;background:#c2410c;color:#fff}
-  button.danger{background:#fff;color:#a8321a;border:1px solid #a8321a;padding:6px 12px;font-size:13px}
+  h2{color:var(--titre);margin:14px 0 6px} h3{margin:0 0 8px;color:var(--titre)}
+  .carte{background:#fff;border:1px solid var(--bord);border-radius:18px;padding:14px;margin:12px 0;box-shadow:0 3px 10px rgba(168,50,26,.08)}
+  textarea,select,input:not([type=checkbox]){width:100%;box-sizing:border-box;padding:11px;margin:4px 0 10px;font-size:16px;border:1px solid var(--bord2);border-radius:12px;background:#fffdfb;color:inherit}
+  input[type=checkbox]{accent-color:var(--bt);width:18px;height:18px;vertical-align:middle}
+  button{padding:11px 18px;margin:6px 6px 4px 0;font-size:15px;font-weight:600;border:0;border-radius:999px;background:var(--bt);color:#fff}
+  button.ouvert{background:var(--bt2);box-shadow:0 0 0 3px var(--pale2)}
+  button.danger{background:#fff;color:var(--titre);border:1px solid var(--titre);padding:6px 12px;font-size:13px}
   label.coche{display:inline-block;margin:6px 14px 6px 0}
-  .discret{color:#8a6455;font-size:14px;overflow-wrap:anywhere}
-  .pronoms{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:#ffe3c7;color:#7a3410;font-size:13px;font-weight:500}
+  .discret{color:var(--discret);font-size:14px;overflow-wrap:anywhere}
+  .pronoms{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:var(--pale);color:var(--titre2);font-size:13px;font-weight:500}
   .qr{margin:10px 0}
   header{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px}
   .etincelle{transform-box:fill-box;transform-origin:center;animation:souffle 2.8s ease-in-out infinite}
@@ -36,12 +41,12 @@
   @keyframes scintille{0%,100%{opacity:1}50%{opacity:.25}}
   @media (prefers-reduced-motion:reduce){.etincelle,.etincelle path{animation:none}}
   .alerte{border:2px solid #b91c1c}
-  .marque{font-family:Caveat,cursive;font-weight:600;font-size:40px;color:#c2410c}
+  .marque{font-family:Caveat,cursive;font-weight:600;font-size:40px;color:var(--bt)}
 .ronds{display:grid;grid-template-columns:repeat(4,68px);gap:14px 8px;margin:14px 0 8px}
 .ronds[hidden]{display:none}
 .ronds a{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;color:inherit;text-decoration:none}
 .ronds span{display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%}
-#attente{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:50;background:#3d1f14;color:#fff;padding:10px 20px;border-radius:24px;font-weight:bold;box-shadow:0 4px 14px #0004}
+#attente{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:50;background:var(--texte);color:#fff;padding:10px 20px;border-radius:24px;font-weight:bold;box-shadow:0 4px 14px #0004}
 #attente[hidden]{display:none}
 </style>
 </head>
@@ -76,6 +81,10 @@ const P = {e: q_.get('e') || '', p: q_.get('p') || '', admin: q_.get('admin') ||
   url: location.origin + location.pathname};
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
+const appliquerTheme = () => { document.documentElement.dataset.theme = P.theme || 'orange'; };
+appliquerTheme();
+try { P.theme = localStorage.getItem('etincel_theme') || ''; appliquerTheme(); } catch (e) {}
+google.script.run.withSuccessHandler(t => { P.theme = t; try { localStorage.setItem('etincel_theme', t); } catch (e) {} appliquerTheme(); }).themeApp();
 
 // Sur ordinateur (grand écran et souris), le grand logo remplace l'icône prévue pour le téléphone.
 if (window.matchMedia('(min-width:700px) and (hover:hover) and (pointer:fine)').matches) {
@@ -121,6 +130,7 @@ function copiable(texte, parent) {
   const champ = el('input', '', parent, {value: texte, readOnly: true});
   champ.onclick = () => champ.select();
 }
+const voyant = (b, zone) => b.classList.toggle('ouvert', !!zone.firstChild);
 const jour = d => d.split('-').reverse().join('/');
 
 /** Envoi d'un lien par les applications du téléphone ou de l'ordinateur. */
@@ -130,8 +140,8 @@ function partager(adresse, message, parent, contact) {
   const b = el('button', '', bloc);
   b.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" style="vertical-align:-3px;margin-right:7px" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.600 10.500l6.800-4M8.600 13.500l6.800 4"/></svg>Partager';
   const choix = el('div', '', bloc, {hidden: true, className: 'ronds'});
-  b.onclick = () => { choix.hidden = !choix.hidden; };
-  const complet = message + '\n\n' + adresse;
+  b.onclick = () => { choix.hidden = !choix.hidden; b.classList.toggle('ouvert', !choix.hidden); };
+  const complet = message + '\n\n' + adresse + '\n\nSi le lien ne fonctionne pas c\'est parce que tu as plusieurs comptes Google enregistrés dans ton navigateur. Dans ce cas, copie le lien et colle-le dans un onglet de navigation privée.';
   const texte = encodeURIComponent(complet);
   const numero = international(contact.tel);
   const pseudo = appli => contact.appli === appli ? String(contact.msg || '').trim() : '';
@@ -276,6 +286,15 @@ function profil(token, nouveau) {
     copiable(P.url + '?p=' + token, lien);
     if (nouveau && d.moi.mail) el('p', 'Ce lien t\'est aussi envoyé par e-mail (pense à regarder les indésirables).', lien, {className: 'discret'});
     accesPerso(P.url + '?p=' + token, d.event.nom + ' : ' + d.moi.nom, lien);
+    if (d.event.etat !== 'clos') {
+      const reste = date => Math.round((new Date(date + 'T00:00:00') - new Date(new Date().toDateString())) / 86400000);
+      const n = reste(d.event.etat === 'attente' ? d.event.debut : d.event.fin);
+      const mot = n > 1 ? 'Plus que ' + n + ' jours' : n === 1 ? 'Plus qu\'1 jour' : '';
+      const texte = d.event.etat === 'attente'
+        ? (mot ? mot + ' avant l\'Étincel\'' : 'L\'Étincel\' s\'ouvre aujourd\'hui')
+        : (mot ? mot + ' avant la fin de l\'Étincel\'' : 'Dernier jour de l\'Étincel\'');
+      el('p', '⏳ ' + texte, app, {style: 'font-weight:700;color:var(--bt);font-size:17px;margin:8px 0'});
+    }
     if (d.event.etat === 'clos') el('p', 'La période de contact est terminée. Tu peux toujours prévenir les admins d\'une situation.');
     else {
       el('p', d.event.etat === 'attente'
@@ -335,7 +354,7 @@ function exporter(ev, lignes) {
   feuille['!cols'] = [{wch: 24}, {wch: 32}, {wch: 18}];
   const classeur = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(classeur, feuille, 'Contacts');
-  XLSX.writeFile(classeur, 'Contacts ' + ev.nom.replace(/[^\p{L}\p{N} _-]/gu, '') + '.xlsx');
+  XLSX.writeFile(classeur, 'Contacts ' + ev.nom.replace(/[^\p{L}\p{N} _-]/gu, '') + ' ' + ev.date.split('-').reverse().join('-') + '.xlsx');
 }
 
 function bandeauAffiche() {
@@ -462,6 +481,20 @@ function bouton(texte, parent, action, classe) {
   return b;
 }
 
+
+const THEMES = [['orange', 'Orange', '#c2410c'], ['turquoise', 'Bleu turquoise', '#0b7fa6'], ['violet', 'Violet', '#7e22ce']];
+function carteTheme(data) {
+  const c = el('div', '', app, {className: 'carte'});
+  el('h3', 'Couleurs de l\'application', c);
+  el('p', 'Le choix s\'applique à toutes les pages, pour tout le monde.', c, {className: 'discret'});
+  THEMES.forEach(([id, nom, couleur]) => {
+    const b = el('button', nom, c, {type: 'button'});
+    b.style.background = couleur;
+    if ((P.theme || 'orange') === id) b.style.boxShadow = '0 0 0 3px #fff, 0 0 0 5px ' + couleur;
+    b.onclick = () => appel('adminTheme', [P.admin, id], () => { P.theme = id; appliquerTheme(); admin(); });
+  });
+}
+
 function liste(data) {
   el('h2', data.principal ? 'Mes événements' : 'Événements de ' + data.nom);
   if (data.maj) {
@@ -483,14 +516,14 @@ function liste(data) {
       (ev.demandes.length ? ' · demandes co-admin à valider : ' + ev.demandes.length : ''), c);
     bouton('Gérer', c, () => { ouvertId = ev.id; admin(); });
   });
-  if (!data.principal) return;
+  if (!data.peutCreer) return;
   const f = el('div', '', app, {className: 'carte'});
   el('h3', 'Nouvel événement', f);
   el('div', 'Nom de l\'événement', f); const nom = el('input', '', f);
   el('div', 'Date', f); const date = el('input', '', f, {type: 'date'});
-  el('div', 'Délai avant les prises de contact (jours)', f);
+  el('div', 'Délai avant la mise en relation de l\'Étincel\' (jours)', f);
   const delai = el('input', '', f, {type: 'number', min: 0, max: 365, value: 0});
-  el('div', 'Durée des prises de contact (jours)', f);
+  el('div', 'Durée de l\'Étincel\' (jours)', f);
   const jours = el('input', '', f, {type: 'number', min: 1, max: 365, value: 7});
   el('div', 'Phrase affichée à l\'inscription', f);
   const mention = el('select', '', f);
@@ -498,6 +531,7 @@ function liste(data) {
   el('option', 'Aussi pour les événements ultérieurs (avec accord)', mention, {value: 'suite'});
   bouton('Créer', f, () =>
     appel('adminCreer', [P.admin, nom.value, date.value, delai.value, jours.value, mention.value], admin));
+  if (data.principal) carteTheme(data);
 }
 
 function signalement(data, s) {
@@ -522,11 +556,20 @@ function fiche(data, ev) {
   el('h2', ev.nom + ' (' + jour(ev.date) + ')');
   el('p', 'État : ' + ETATS[ev.etat] + '. Contacts du ' + jour(ev.debut) + ' au ' + jour(ev.fin) + '.');
   if (ev.etat !== 'clos') {
+    const id = el('div', '', app, {className: 'carte'});
+    el('h3', 'Nom et date', id);
+    el('div', 'Nom de l\'événement', id); const nomEv = el('input', '', id, {value: ev.nom, maxLength: 80});
+    el('div', 'Date', id); const dateEv = el('input', '', id, {type: 'date', value: ev.date});
+    el('p', 'Les QR codes et les liens déjà donnés restent valables. Les contacts s\'ouvrent et se ferment selon la nouvelle date. Un QR code imprimé garde l\'ancienne date écrite : pense à le réimprimer.', id, {style: 'font-size:13px;opacity:.8'});
+    bouton('Enregistrer', id, () => {
+      if (confirm('Modifier le nom et la date ? Si la nouvelle date de fin est passée, les coordonnées seront effacées dans la nuit, sans retour possible.'))
+        appel('adminRenommer', [P.admin, ev.id, nomEv.value, dateEv.value], admin);
+    });
     const t = el('div', '', app, {className: 'carte'});
     el('h3', 'Durées', t);
-    el('div', 'Délai avant les prises de contact (jours)', t);
+    el('div', 'Délai avant la mise en relation de l\'Étincel\' (jours)', t);
     const delai = el('input', '', t, {type: 'number', min: 0, max: 365, value: ev.delai || 0});
-    el('div', 'Durée des prises de contact (jours)', t);
+    el('div', 'Durée de l\'Étincel\' (jours)', t);
     const jours = el('input', '', t, {type: 'number', min: 1, max: 365, value: ev.jours});
     bouton('Enregistrer', t, () => {
       if (confirm('Modifier les durées ? Si la nouvelle date de fin est passée, les coordonnées seront effacées dans la nuit, sans retour possible.'))
@@ -555,7 +598,7 @@ function fiche(data, ev) {
   if (ev.etat !== 'clos') carteInvitation(ev);
 
   const g = el('div', '', app, {className: 'carte'});
-  el('h3', 'Personnes inscrites', g);
+  el('h3', 'Participant.es', g);
   ev.participants.forEach(p => {
     const l = el('div', '', g);
     el('b', p.nom + ' ', l);
@@ -563,17 +606,17 @@ function fiche(data, ev) {
     if (p.suite) el('span', 'd\'accord pour les prochains événements', l, {className: 'pronoms'});
     el('br', '', l);
     const envoi = el('div', '', null);
-    bouton('Lien', l, () => {
-      if (envoi.firstChild) return envoi.textContent = '';
-      appel('adminContact', [P.admin, ev.id, p.id], c => lienAEnvoyer(envoi, P.url + '?p=' + p.id,
-        'Lien personnel pour l\'Étincel\' de ' + ev.nom + '. Ne le partage avec personne, il est individuel.',
-        {tel: c.tel, appli: c.appli, msg: c.msg, courriel: c.mail && courriel(p.nom, 'adminEnvoyerLien', [P.admin, ev.id, p.id])}));
+    const bLien = bouton('Lien', l, () => {
+      if (envoi.firstChild) { envoi.textContent = ''; return voyant(bLien, envoi); }
+      appel('adminContact', [P.admin, ev.id, p.id], c => { lienAEnvoyer(envoi, P.url + '?p=' + p.id,
+        'Lien personnel pour l\'Étincel\' de ' + ev.nom + ' du ' + jour(ev.date) + '. Ne le partage avec personne, il est individuel.',
+        {tel: c.tel, appli: c.appli, msg: c.msg, courriel: c.mail && courriel(p.nom, 'adminEnvoyerLien', [P.admin, ev.id, p.id])}); voyant(bLien, envoi); });
     });
     const edition = el('div', '', null);
-    if (data.principal) bouton('Modifier', l, () => {
-      if (edition.firstChild) return edition.textContent = '';
-      appel('adminFiche', [P.admin, p.id], d => modifierPersonne(p, d, edition));
-    });
+    if (data.principal) { const bMod = bouton('Modifier', l, () => {
+      if (edition.firstChild) { edition.textContent = ''; return voyant(bMod, edition); }
+      appel('adminFiche', [P.admin, p.id], d => { modifierPersonne(p, d, edition); voyant(bMod, edition); });
+    }); }
     bouton('Supprimer', l, () => {
       if (confirm('Supprimer ' + p.nom + ' ?')) appel('adminRetirer', [P.admin, p.id, false], admin);
     }, 'danger');
@@ -645,25 +688,34 @@ function coAdmins(data, ev) {
     const l = el('div', '', c);
     el('b', a.nom, l); el('br', '', l);
     const zone = el('div', '', null);
-    if (a.cle) bouton('QR admin', l, () => {
-      if (zone.firstChild) return zone.textContent = '';
+    if (a.cle) { const bQr = bouton('QR admin', l, () => {
+      if (zone.firstChild) { zone.textContent = ''; return voyant(bQr, zone); }
       const adresse = P.url + '?admin=' + a.cle;
       el('p', 'Ce QR code est réservé à ' + a.nom + '. Merci de le lui montrer directement, sans l\'imprimer ni le laisser affiché.', zone, {className: 'discret'});
       const qr = el('div', '', zone, {className: 'qr'});
       if (window.QRCode) new QRCode(qr, {text: adresse, width: 220, height: 220});
       copiable(adresse, zone);
       partager(adresse, 'Ton accès personnel co-admin pour « ' + ev.nom + ' », à garder pour toi :', zone);
-    });
+      voyant(bQr, zone);
+    }); }
     const envoi = el('div', '', null);
-    if (a.cle) bouton('Lien', l, () => {
-      if (envoi.firstChild) return envoi.textContent = '';
+    if (a.cle) { const bLienCo = bouton('Lien', l, () => {
+      if (envoi.firstChild) { envoi.textContent = ''; return voyant(bLienCo, envoi); }
       lienAEnvoyer(envoi, P.url + '?admin=' + a.cle,
         'Accès personnel co-admin pour « ' + ev.nom + ' ». Ne le partage avec personne, il est individuel.',
         {tel: a.tel, courriel: a.mail && courriel(a.nom, 'adminEnvoyerAcces', [P.admin, ev.id, a.cle])});
-    });
+      voyant(bLienCo, envoi);
+    }); }
     const edition = el('div', '', null);
-    if (data.principal) bouton('Modifier', l, () => {
-      if (edition.firstChild) return edition.textContent = '';
+    if (data.principal) {
+      const ligneCase = el('label', '', l, {style: 'display:block;margin:6px 0'});
+      const case_ = el('input', '', ligneCase, {type: 'checkbox', checked: !!a.creer});
+      ligneCase.append(' Peut créer des événements');
+      case_.onchange = () => appel('adminAutoriserCreation', [P.admin, a.cle, case_.checked], admin);
+    }
+    if (data.principal) { const bModCo = bouton('Modifier', l, () => {
+      if (edition.firstChild) { edition.textContent = ''; return voyant(bModCo, edition); }
+      voyant(bModCo, {firstChild: true});
       el('div', 'Prénom ou pseudo', edition); const n = el('input', '', edition, {value: a.nom});
       el('div', 'E-mail', edition); const m = el('input', '', edition, {value: a.mail, type: 'email'});
       el('div', 'Téléphone', edition); const t = el('input', '', edition, {value: a.tel || '', type: 'tel'});
@@ -672,7 +724,7 @@ function coAdmins(data, ev) {
         if (confirm('Supprimer les données de co-admin de ' + a.nom + ', pour tous les événements ?'))
           appel('adminSupprimerCoAdmin', [P.admin, a.cle], admin);
       }, 'danger');
-    });
+    }); }
     if (data.principal) bouton('Retirer', l, () => {
       if (confirm('Retirer l\'accès co-admin de ' + a.nom + ' pour cet événement ?'))
         appel('adminRevoquer', [P.admin, ev.id, a.cle], admin);
@@ -688,9 +740,11 @@ function coAdmins(data, ev) {
     libres.forEach(n => el('option', n, choix, {value: n}));
     bouton('Ajouter', c, () => appel('adminAjouter', [P.admin, ev.id, choix.value, '', true], admin));
   }
-  el('div', 'Nouvelle personne : prénom ou pseudo', c); const nom = el('input', '', c);
-  el('div', 'Son e-mail (nécessaire)', c); const mail = el('input', '', c, {type: 'email'});
-  bouton('Nommer co-admin', c, () => appel('adminAjouter', [P.admin, ev.id, nom.value, mail.value, false], admin));
+  el('div', 'Ajout Co-Admin : prénom ou pseudo', c); const nom = el('input', '', c);
+  el('div', 'E-mail', c); const mail = el('input', '', c, {type: 'email'});
+  el('div', 'Téléphone', c); const tel = el('input', '', c, {type: 'tel'});
+  el('div', 'Un des deux suffit, à son choix.', c, {style: 'font-size:13px;opacity:.8'});
+  bouton('Nommer co-admin', c, () => appel('adminAjouter', [P.admin, ev.id, nom.value, mail.value, false, tel.value], admin));
 }
 
 if (P.admin) admin();
