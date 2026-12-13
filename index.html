@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#c2410c">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="favicon-64.png">
-<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-apple-180.png">
 <script src="config.js"></script>
 
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap" rel="stylesheet">
@@ -30,6 +30,8 @@
   .discret{color:var(--discret);font-size:14px;overflow-wrap:anywhere}
   .pronoms{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:var(--pale);color:var(--titre2);font-size:13px;font-weight:500}
   .qr{margin:10px 0}
+  .nomqr{margin:10px 0 2px;font-size:20px;color:var(--titre)}
+  button svg{width:16px;height:16px;vertical-align:-3px;margin-right:2px}
   header{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px}
   .etincelle{transform-box:fill-box;transform-origin:center;animation:souffle 2.8s ease-in-out infinite}
   .etincelle path{animation:scintille 1.7s ease-in-out infinite}
@@ -187,7 +189,7 @@ function partager(adresse, message, parent, contact) {
   b.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" style="vertical-align:-3px;margin-right:7px" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.600 10.500l6.800-4M8.600 13.500l6.800 4"/></svg>Partager';
   const choix = el('div', '', bloc, {hidden: true, className: 'ronds'});
   b.onclick = () => { choix.hidden = !choix.hidden; b.classList.toggle('ouvert', !choix.hidden); };
-  const complet = message + '\n\n' + adresse + '\n\nSi le lien ne fonctionne pas c\'est parce que tu as plusieurs comptes Google enregistrés dans ton navigateur. Dans ce cas, copie le lien et colle-le dans un onglet de navigation privée.';
+  const complet = message + '\n\n' + adresse + '';
   const texte = encodeURIComponent(complet);
   const numero = international(contact.tel);
   const pseudo = appli => contact.appli === appli ? String(contact.msg || '').trim() : '';
@@ -344,7 +346,7 @@ function profil(token, nouveau) {
     el('b', nouveau ? 'Garde ce lien pour revenir (copie-le) :' : 'Ton lien personnel (garde-le pour toi) :', lien);
     copiable(P.url + '?api=' + P.api + '&p=' + token, lien);
     if (nouveau && d.moi.mail) el('p', 'Ce lien t\'est aussi envoyé par e-mail (pense à regarder les indésirables).', lien, {className: 'discret'});
-    accesPerso(P.url + '?api=' + P.api + '&p=' + token, d.event.nom + ' : ' + d.moi.nom, lien);
+    accesPerso(P.url + '?api=' + P.api + '&p=' + token, d.event.nom + ' : ' + d.moi.nom, lien, false);
     if (d.event.etat !== 'clos') {
       const reste = date => Math.round((new Date(date + 'T00:00:00') - new Date(new Date().toDateString())) / 86400000);
       const n = reste(d.event.etat === 'attente' ? d.event.debut : d.event.fin);
@@ -509,9 +511,9 @@ function qrPerso(adresse, titre) {
   doc.save('Mon QR Etincel.pdf');
 }
 
-function accesPerso(adresse, titre, parent) {
+function accesPerso(adresse, titre, parent, avecQR) {
   const bloc = el('div', '', parent);
-  bouton('Télécharger mon QR code personnel', bloc, () => qrPerso(adresse, titre));
+  if (avecQR !== false) bouton('Télécharger mon QR code personnel', bloc, () => qrPerso(adresse, titre));
   bouton('Créer un raccourci', bloc, () => { aide.hidden = !aide.hidden; });
   const aide = el('div', '', bloc, {hidden: true});
   el('p', '1. Ouvre d\'abord ton lien personnel :', aide);
@@ -520,7 +522,6 @@ function accesPerso(adresse, titre, parent) {
   el('p', ordinateur
     ? '2. Sur cette nouvelle page, pour un raccourci sur le bureau (Chrome) : menu ⋮, « Caster, enregistrer et partager », puis « Créer un raccourci ».'
     : '2. Sur cette nouvelle page, pour un raccourci sur l\'écran d\'accueil : sur Android (Chrome), menu ⋮ puis « Ajouter à l\'écran d\'accueil ». Sur iPhone (Safari), Partager puis « Sur l\'écran d\'accueil ».', aide);
-  el('p', 'Si le message « Impossible d\'ouvrir le fichier » apparaît : copie ton lien et colle-le dans une fenêtre de navigation privée. Un raccourci ne peut pas l\'ouvrir en privé automatiquement.', aide, {className: 'discret'});
   bouton('Copier mon lien', aide, () => {
     const champ = el('input', '', aide, {value: adresse, readOnly: true});
     champ.select();
@@ -557,6 +558,7 @@ function admin() {
     if (ev) fiche(data, ev); else liste(data);
   });
 }
+const ICONE_QR = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 1h5v5H1zM2.2 2.2v2.6h2.6V2.2zM10 1h5v5h-5zM11.2 2.2v2.6h2.6V2.2zM1 10h5v5H1zM2.2 11.2v2.6h2.6v-2.6zM7 7h2v2H7zM10 10h2v2h-2zM13 10h2v2h-2zM10 13h2v2h-2zM13 13h2v2h-2zM7 1h2v2H7zM1 7h2v2H1zM12 7h3v2h-3zM7 10h2v2H7z"/></svg>';
 function bouton(texte, parent, action, classe) {
   const b = el('button', texte, parent, {className: classe || ''});
   b.onclick = action;
@@ -711,6 +713,18 @@ function fiche(data, ev) {
         'Lien personnel pour l\'Étincel\' de ' + ev.nom + ' du ' + jour(ev.date) + '. Ne le partage avec personne, il est individuel.',
         {tel: c.tel, appli: c.appli, msg: c.msg, courriel: c.mail && courriel(p.nom, 'adminEnvoyerLien', [P.admin, ev.id, p.id])}); voyant(bLien, envoi); });
     });
+    const zoneQr = el('div', '', null);
+    const bQrP = bouton('', l, () => {
+      if (zoneQr.firstChild) { zoneQr.textContent = ''; return voyant(bQrP, zoneQr); }
+      el('h3', p.nom, zoneQr, {className: 'nomqr'});
+      const qr = el('div', '', zoneQr, {className: 'qr'});
+      if (window.QRCode) new QRCode(qr, {text: P.url + '?api=' + P.api + '&p=' + p.id, width: 220, height: 220});
+      el('p', 'Lien personnel de ' + p.nom + ' : montre-le-lui directement, sans le laisser affiché.', zoneQr, {className: 'discret'});
+      voyant(bQrP, zoneQr);
+    });
+    bQrP.innerHTML = ICONE_QR + ' QR';
+    bQrP.title = 'QR code de ' + p.nom;
+    bQrP.setAttribute('aria-label', 'QR code de ' + p.nom);
     const edition = el('div', '', null);
     if (data.principal) { const bMod = bouton('Modifier', l, () => {
       if (edition.firstChild) { edition.textContent = ''; return voyant(bMod, edition); }
@@ -723,6 +737,7 @@ function fiche(data, ev) {
       if (confirm('Exclure ' + p.nom + ' ? Ses coordonnées ne permettront plus de rejoindre un événement.')) appel('adminRetirer', [P.admin, p.id, true], admin);
     }, 'danger');
     l.appendChild(envoi);
+    l.appendChild(zoneQr);
     l.appendChild(edition);
   });
   coAdmins(data, ev);
@@ -790,9 +805,10 @@ function coAdmins(data, ev) {
     if (a.cle) { const bQr = bouton('QR admin', l, () => {
       if (zone.firstChild) { zone.textContent = ''; return voyant(bQr, zone); }
       const adresse = P.url + '?api=' + P.api + '&admin=' + a.cle;
-      el('p', 'Ce QR code est réservé à ' + a.nom + '. Merci de le lui montrer directement, sans l\'imprimer ni le laisser affiché.', zone, {className: 'discret'});
+      el('h3', a.nom, zone, {className: 'nomqr'});
       const qr = el('div', '', zone, {className: 'qr'});
       if (window.QRCode) new QRCode(qr, {text: adresse, width: 220, height: 220});
+      el('p', 'Ce QR code est réservé à ' + a.nom + '. Merci de le lui montrer directement, sans l\'imprimer ni le laisser affiché.', zone, {className: 'discret'});
       copiable(adresse, zone);
       partager(adresse, 'Ton accès personnel co-admin pour « ' + ev.nom + ' », à garder pour toi :', zone);
       voyant(bQr, zone);
