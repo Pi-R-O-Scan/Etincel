@@ -117,16 +117,6 @@ function accueil() {
       }
     };
   });
-  const adm = el('div', '', app, {className: 'carte'});
-  el('h3', 'Ouvrir mon espace admin', adm);
-  el('p', 'Si tu as installé ton Apps Script : colle son adresse (qui finit par /exec) et ta clé admin. Ton lien reçu par e-mail le fait déjà pour toi.', adm, {className: 'discret'});
-  el('div', 'Adresse de ton Apps Script', adm); const adr = el('input', '', adm, {placeholder: 'https://script.google.com/macros/s/…/exec'});
-  el('div', 'Clé admin', adm); const cle = el('input', '', adm, {type: 'password'});
-  bouton('Ouvrir', adm, () => {
-    const id = idScript(adr.value);
-    if (!id || !/^[A-Za-z0-9]{20,}$/.test(cle.value.trim())) return alert('Vérifie l\'adresse (elle finit par /exec) et la clé admin.');
-    location.href = URL_PAGE + '?api=' + id + '&admin=' + encodeURIComponent(cle.value.trim());
-  });
   el('p', 'Cette liste reste sur ce téléphone. Elle n\'est envoyée à personne.', app, {className: 'discret'});
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
