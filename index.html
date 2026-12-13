@@ -58,33 +58,83 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
-// ---- Version B : page hébergée sur GitHub Pages, données dans Apps Script ----
+// ---- Version B : page commune sur GitHub Pages ; les données sont dans l'Apps Script de chaque admin ----
+const idScript = s => { const m = /^(?:https:\/\/script\.google\.com\/macros\/s\/)?([A-Za-z0-9_-]{40,200})(?:\/(?:exec|dev))?\/?$/.exec(String(s || '').trim()); return m ? m[1] : ''; };
+const q_ = new URLSearchParams(location.search);
+const P = {e: q_.get('e') || '', p: q_.get('p') || '', admin: q_.get('admin') || '', invite: q_.get('invite') || '',
+  api: idScript(q_.get('api')), url: location.origin + location.pathname};
+// Lien sans identifiant d'Apps Script : on prend celui de config.js (installation à un seul admin).
+if (!P.api && (P.e || P.p || P.admin)) P.api = idScript(window.URL_API);
+const URL_PAGE = P.url;
 (function () {
   const rappel = (ok, ko) => new Proxy({}, {get: (t, nom) => {
     if (nom === 'withSuccessHandler') return f => rappel(f, ko);
     if (nom === 'withFailureHandler') return f => rappel(ok, f);
-    return (...a) => fetch(window.URL_API, {method: 'POST', body: JSON.stringify({f: nom, a})})
-      .then(r => r.json())
-      .then(d => d.ok ? ok && ok(d.r) : (ko || (e => alert(e.message)))(new Error(d.e)),
-            e => (ko || (x => alert('Connexion impossible. Réessaie dans un instant.')))(e));
+    return (...a) => {
+      const echec = e => (ko || (x => alert(x.message)))(e);
+      if (!P.api) return echec(new Error('Ce lien est incomplet : demande-le de nouveau à l\'équipe d\'organisation.'));
+      fetch('https://script.google.com/macros/s/' + P.api + '/exec', {method: 'POST', body: JSON.stringify({f: nom, a})})
+        .then(r => r.json())
+        .then(d => { if (!d.ok) return echec(new Error(d.e)); memoriserListe(nom, a, d.r); ok && ok(d.r); },
+              () => echec(new Error('Connexion impossible. Réessaie dans un instant.')));
+    };
   }});
   window.google = {script: {run: rappel(null, null)}};
 })();
-// À l'ouverture depuis l'icône (sans paramètre), on retrouve la dernière page.
-let recherche = location.search;
-try {
-  if (recherche) localStorage.setItem('etincel_dernier', recherche);
-  else recherche = localStorage.getItem('etincel_dernier') || '';
-} catch (e) {}
-const q_ = new URLSearchParams(recherche);
-const P = {e: q_.get('e') || '', p: q_.get('p') || '', admin: q_.get('admin') || '', invite: q_.get('invite') || '',
-  url: location.origin + location.pathname};
+// ----- « Mes Étincel' » : liste gardée sur ce téléphone, toutes équipes d'organisation confondues -----
+const LISTE = 'etincel_liste';
+function lireListe() {
+  let l = [];
+  try { l = JSON.parse(localStorage.getItem(LISTE) || '[]'); } catch (e) {}
+  const limite = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+  return l.filter(x => x.t === 'a' || !x.fin || x.fin >= limite);  // une Étincel' terminée disparaît après 30 jours
+}
+function ecrireListe(l) { try { localStorage.setItem(LISTE, JSON.stringify(l)); } catch (e) {} }
+function ajouterListe(x) {
+  ecrireListe([x].concat(lireListe().filter(y => !(y.api === x.api && y.t === x.t && y.id === x.id))));
+}
+function memoriserListe(nom, a, r) {
+  if (nom === 'monProfil' && r && r.event) ajouterListe({api: P.api, t: 'p', id: a[0], nom: r.event.nom, moi: r.moi.nom, debut: r.event.debut, fin: r.event.fin});
+  if (nom === 'adminListe' && r) ajouterListe({api: P.api, t: 'a', id: a[0], nom: 'Espace admin', moi: r.nom || ''});
+}
+function accueil() {
+  app.textContent = '';
+  el('h2', 'Mes Étincel\'');
+  const liste = lireListe();
+  if (!liste.length) el('p', 'Scanne le QR code de ton événement ou ouvre ton lien personnel : tes Étincel\' s\'afficheront ici, sur ce téléphone.', app, {className: 'discret'});
+  const auj = new Date().toISOString().slice(0, 10);
+  liste.forEach(x => {
+    const c = el('div', '', app, {className: 'carte'});
+    el('h3', x.t === 'a' ? 'Espace admin' + (x.moi ? ' : ' + x.moi : '') : x.nom, c);
+    if (x.t === 'p') {
+      el('div', x.moi + ' · du ' + jour(x.debut) + ' au ' + jour(x.fin), c, {className: 'discret'});
+      el('div', auj > x.fin ? 'Terminée' : auj < x.debut ? 'Pas encore ouverte' : 'En cours', c, {style: 'font-weight:600'});
+    }
+    bouton('Ouvrir', c, () => { location.href = URL_PAGE + '?api=' + x.api + '&' + (x.t === 'a' ? 'admin=' : 'p=') + encodeURIComponent(x.id); });
+    el('button', 'Oublier', c, {className: 'danger'}).onclick = () => {
+      if (confirm('Retirer cette entrée de ce téléphone ? Elle ne sera pas supprimée chez l\'organisateur·rice.')) {
+        ecrireListe(lireListe().filter(y => !(y.api === x.api && y.t === x.t && y.id === x.id))); accueil();
+      }
+    };
+  });
+  const adm = el('div', '', app, {className: 'carte'});
+  el('h3', 'Ouvrir mon espace admin', adm);
+  el('p', 'Si tu as installé ton Apps Script : colle son adresse (qui finit par /exec) et ta clé admin. Ton lien reçu par e-mail le fait déjà pour toi.', adm, {className: 'discret'});
+  el('div', 'Adresse de ton Apps Script', adm); const adr = el('input', '', adm, {placeholder: 'https://script.google.com/macros/s/…/exec'});
+  el('div', 'Clé admin', adm); const cle = el('input', '', adm, {type: 'password'});
+  bouton('Ouvrir', adm, () => {
+    const id = idScript(adr.value);
+    if (!id || !/^[A-Za-z0-9]{20,}$/.test(cle.value.trim())) return alert('Vérifie l\'adresse (elle finit par /exec) et la clé admin.');
+    location.href = URL_PAGE + '?api=' + id + '&admin=' + encodeURIComponent(cle.value.trim());
+  });
+  el('p', 'Cette liste reste sur ce téléphone. Elle n\'est envoyée à personne.', app, {className: 'discret'});
+}
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 const appliquerTheme = () => { document.documentElement.dataset.theme = P.theme || 'orange'; };
 appliquerTheme();
-try { P.theme = localStorage.getItem('etincel_theme') || ''; appliquerTheme(); } catch (e) {}
-google.script.run.withSuccessHandler(t => { P.theme = t; try { localStorage.setItem('etincel_theme', t); } catch (e) {} appliquerTheme(); }).themeApp();
+try { P.theme = localStorage.getItem('etincel_theme_' + P.api) || ''; appliquerTheme(); } catch (e) {}
+if (P.api) google.script.run.withSuccessHandler(t => { P.theme = t; try { localStorage.setItem('etincel_theme_' + P.api, t); } catch (e) {} appliquerTheme(); }).themeApp();
 
 // Sur ordinateur (grand écran et souris), le grand logo remplace l'icône prévue pour le téléphone.
 if (window.matchMedia('(min-width:700px) and (hover:hover) and (pointer:fine)').matches) {
@@ -276,9 +326,9 @@ function rejoindre() {
       carte.textContent = '';
       el('p', 'Ta demande est envoyée. Un·e admin de l\'événement doit la valider.', carte);
       el('p', 'Garde ce lien pour toi : il ouvrira ta page de co-admin après validation.', carte);
-      copiable(P.url + '?admin=' + cle, carte);
-      el('a', 'Ouvrir ma page de co-admin', carte, {href: P.url + '?admin=' + cle, target: '_top'});
-      accesPerso(P.url + '?admin=' + cle, ev.nom + ' : accès co-admin', carte);
+      copiable(P.url + '?api=' + P.api + '&admin=' + cle, carte);
+      el('a', 'Ouvrir ma page de co-admin', carte, {href: P.url + '?api=' + P.api + '&admin=' + cle, target: '_top'});
+      accesPerso(P.url + '?api=' + P.api + '&admin=' + cle, ev.nom + ' : accès co-admin', carte);
     };
     const deja = memoire('admin_' + P.e);
     if (deja) return montrer(deja);
@@ -301,9 +351,9 @@ function profil(token, nouveau) {
     el('p', 'Bienvenue ' + d.moi.nom + '. Prises de contact du ' + jour(d.event.debut) + ' au ' + jour(d.event.fin) + ' inclus.');
     const lien = el('div', '', app, {className: 'carte'});
     el('b', nouveau ? 'Garde ce lien pour revenir (copie-le) :' : 'Ton lien personnel (garde-le pour toi) :', lien);
-    copiable(P.url + '?p=' + token, lien);
+    copiable(P.url + '?api=' + P.api + '&p=' + token, lien);
     if (nouveau && d.moi.mail) el('p', 'Ce lien t\'est aussi envoyé par e-mail (pense à regarder les indésirables).', lien, {className: 'discret'});
-    accesPerso(P.url + '?p=' + token, d.event.nom + ' : ' + d.moi.nom, lien);
+    accesPerso(P.url + '?api=' + P.api + '&p=' + token, d.event.nom + ' : ' + d.moi.nom, lien);
     if (d.event.etat !== 'clos') {
       const reste = date => Math.round((new Date(date + 'T00:00:00') - new Date(new Date().toDateString())) / 86400000);
       const n = reste(d.event.etat === 'attente' ? d.event.debut : d.event.fin);
@@ -546,7 +596,7 @@ function liste(data) {
   }
   const acces = el('div', '', app, {className: 'carte'});
   el('h3', 'Mon accès admin', acces);
-  accesPerso(P.url + '?admin=' + P.admin, data.principal ? 'Accès admin' : 'Accès co-admin : ' + data.nom, acces);
+  accesPerso(P.url + '?api=' + P.api + '&admin=' + P.admin, data.principal ? 'Accès admin' : 'Accès co-admin : ' + data.nom, acces);
   data.signalements.forEach(s => signalement(data, s));
   if (!data.evenements.length) el('p', 'Aucun événement pour l\'instant.');
   data.evenements.forEach(ev => {
@@ -638,7 +688,7 @@ function fiche(data, ev) {
 
   const q = el('div', '', app, {className: 'carte'});
   el('h3', 'QR code à poser sur la table', q);
-  const adresse = P.url + '?e=' + ev.id;
+  const adresse = P.url + '?api=' + P.api + '&e=' + ev.id;
   const qr = el('div', '', q, {className: 'qr'});
   if (window.QRCode) new QRCode(qr, {text: adresse, width: 220, height: 220});
   bouton('Télécharger le QR code (PDF)', q, () => pdfQR(ev, qr));
@@ -666,7 +716,7 @@ function fiche(data, ev) {
     const envoi = el('div', '', null);
     const bLien = bouton('Lien', l, () => {
       if (envoi.firstChild) { envoi.textContent = ''; return voyant(bLien, envoi); }
-      appel('adminContact', [P.admin, ev.id, p.id], c => { lienAEnvoyer(envoi, P.url + '?p=' + p.id,
+      appel('adminContact', [P.admin, ev.id, p.id], c => { lienAEnvoyer(envoi, P.url + '?api=' + P.api + '&p=' + p.id,
         'Lien personnel pour l\'Étincel\' de ' + ev.nom + ' du ' + jour(ev.date) + '. Ne le partage avec personne, il est individuel.',
         {tel: c.tel, appli: c.appli, msg: c.msg, courriel: c.mail && courriel(p.nom, 'adminEnvoyerLien', [P.admin, ev.id, p.id])}); voyant(bLien, envoi); });
     });
@@ -700,7 +750,7 @@ function carteInvitation(ev) {
   const c = el('div', '', app, {className: 'carte'});
   el('h3', 'QR code pour les co-admins', c);
   el('p', 'À montrer aux futur·es co-admins uniquement. Chaque demande est à valider avant de donner accès.', c, {className: 'discret'});
-  const adresse = P.url + '?e=' + ev.id + '&invite=' + ev.invitation;
+  const adresse = P.url + '?api=' + P.api + '&e=' + ev.id + '&invite=' + ev.invitation;
   const qr = el('div', '', c, {className: 'qr'});
   if (window.QRCode) new QRCode(qr, {text: adresse, width: 220, height: 220});
   copiable(adresse, c);
@@ -748,7 +798,7 @@ function coAdmins(data, ev) {
     const zone = el('div', '', null);
     if (a.cle) { const bQr = bouton('QR admin', l, () => {
       if (zone.firstChild) { zone.textContent = ''; return voyant(bQr, zone); }
-      const adresse = P.url + '?admin=' + a.cle;
+      const adresse = P.url + '?api=' + P.api + '&admin=' + a.cle;
       el('p', 'Ce QR code est réservé à ' + a.nom + '. Merci de le lui montrer directement, sans l\'imprimer ni le laisser affiché.', zone, {className: 'discret'});
       const qr = el('div', '', zone, {className: 'qr'});
       if (window.QRCode) new QRCode(qr, {text: adresse, width: 220, height: 220});
@@ -759,7 +809,7 @@ function coAdmins(data, ev) {
     const envoi = el('div', '', null);
     if (a.cle) { const bLienCo = bouton('Lien', l, () => {
       if (envoi.firstChild) { envoi.textContent = ''; return voyant(bLienCo, envoi); }
-      lienAEnvoyer(envoi, P.url + '?admin=' + a.cle,
+      lienAEnvoyer(envoi, P.url + '?api=' + P.api + '&admin=' + a.cle,
         'Accès personnel co-admin pour « ' + ev.nom + ' ». Ne le partage avec personne, il est individuel.',
         {tel: a.tel, courriel: a.mail && courriel(a.nom, 'adminEnvoyerAcces', [P.admin, ev.id, a.cle])});
       voyant(bLienCo, envoi);
@@ -812,7 +862,7 @@ else if (P.e) {
   const t = memoire('profil_' + P.e);
   if (t) google.script.run.withSuccessHandler(() => profil(t)).withFailureHandler(inscription).monProfil(t);
   else inscription();
-} else app.textContent = 'Étincel\' : scanne le QR code de ton événement.';
+} else accueil();
 </script>
 </body>
 </html>
