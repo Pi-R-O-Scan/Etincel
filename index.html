@@ -182,11 +182,11 @@ const voyant = (b, zone) => b.classList.toggle('ouvert', !!zone.firstChild);
 const jour = d => d.split('-').reverse().join('/');
 
 /** Envoi d'un lien par les applications du téléphone ou de l'ordinateur. */
-function partager(adresse, message, parent, contact) {
+function partager(adresse, message, parent, contact, libelle) {
   contact = contact || {};
   const bloc = el('div', '', parent);
   const b = el('button', '', bloc);
-  b.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" style="vertical-align:-3px;margin-right:7px" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.600 10.500l6.800-4M8.600 13.500l6.800 4"/></svg>Partager';
+  b.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" style="vertical-align:-3px;margin-right:7px" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.600 10.500l6.800-4M8.600 13.500l6.800 4"/></svg>' + (libelle || 'Partager');
   const choix = el('div', '', bloc, {hidden: true, className: 'ronds'});
   b.onclick = () => { choix.hidden = !choix.hidden; b.classList.toggle('ouvert', !choix.hidden); };
   const complet = message + '\n\n' + adresse + '';
@@ -321,7 +321,7 @@ function rejoindre() {
       el('p', 'Garde ce lien pour toi : il ouvrira ta page de co-admin après validation.', carte);
       copiable(P.url + '?api=' + P.api + '&admin=' + cle, carte);
       el('a', 'Ouvrir ma page de co-admin', carte, {href: P.url + '?api=' + P.api + '&admin=' + cle, target: '_top'});
-      accesPerso(P.url + '?api=' + P.api + '&admin=' + cle, ev.nom + ' : accès co-admin', carte);
+      accesPerso(P.url + '?api=' + P.api + '&admin=' + cle, 'Mon accès co-admin pour l\'Étincel\' « ' + ev.nom + ' », à garder pour moi :', carte);
     };
     const deja = memoire('admin_' + P.e);
     if (deja) return montrer(deja);
@@ -346,7 +346,7 @@ function profil(token, nouveau) {
     el('b', nouveau ? 'Garde ce lien pour revenir (copie-le) :' : 'Ton lien personnel (garde-le pour toi) :', lien);
     copiable(P.url + '?api=' + P.api + '&p=' + token, lien);
     if (nouveau && d.moi.mail) el('p', 'Ce lien t\'est aussi envoyé par e-mail (pense à regarder les indésirables).', lien, {className: 'discret'});
-    accesPerso(P.url + '?api=' + P.api + '&p=' + token, d.event.nom + ' : ' + d.moi.nom, lien, false);
+    accesPerso(P.url + '?api=' + P.api + '&p=' + token, 'Mon lien personnel pour l\'Étincel\' « ' + d.event.nom + ' » du ' + jour(d.event.debut) + ', à garder pour moi :', lien);
     if (d.event.etat !== 'clos') {
       const reste = date => Math.round((new Date(date + 'T00:00:00') - new Date(new Date().toDateString())) / 86400000);
       const n = reste(d.event.etat === 'attente' ? d.event.debut : d.event.fin);
@@ -496,25 +496,17 @@ async function pdfQR(ev, qr) {
 }
 
 /* ---------- Accès personnel : QR code à télécharger et raccourci ---------- */
-function qrPerso(adresse, titre) {
-  if (!window.jspdf || !window.QRCode) return alert('Le module PDF n\'a pas pu se charger.');
-  const zone = document.createElement('div');
-  new QRCode(zone, {text: adresse, width: 600, height: 600});
-  const doc = new jspdf.jsPDF({format: 'a6'});
-  doc.addImage(bandeauAffiche(), 'PNG', 0, 0, 105, 5);
-  doc.setTextColor(168, 50, 26); doc.setFontSize(15);
-  const lignes = doc.splitTextToSize(titre, 90);
-  doc.text(lignes, 52.5, 20, {align: 'center'});
-  doc.addImage(zone.querySelector('canvas').toDataURL('image/png'), 'PNG', 17.5, 20 + lignes.length * 7, 70, 70);
-  doc.setTextColor(61, 31, 20); doc.setFontSize(10);
-  doc.text(['QR code personnel : garde-le pour toi.', 'Il ouvre ton accès sans mot de passe.'], 52.5, 100 + lignes.length * 7, {align: 'center'});
-  doc.save('Mon QR Etincel.pdf');
-}
-
-function accesPerso(adresse, titre, parent, avecQR) {
+function accesPerso(adresse, message, parent) {
   const bloc = el('div', '', parent);
-  if (avecQR !== false) bouton('Télécharger mon QR code personnel', bloc, () => qrPerso(adresse, titre));
-  bouton('Créer un raccourci', bloc, () => { aide.hidden = !aide.hidden; });
+  bouton('Copier mon lien', bloc, () => {
+    const champ = el('input', '', bloc, {value: adresse, readOnly: true});
+    champ.select();
+    const ok = document.execCommand('copy');
+    if (ok) champ.remove();
+    alert(ok ? 'Lien copié.' : 'Sélectionne le lien affiché pour le copier.');
+  });
+  partager(adresse, message, bloc, null, 'Me renvoyer mon lien');
+  const bRac = bouton('Créer un raccourci', bloc, () => { aide.hidden = !aide.hidden; voyant(bRac, {firstChild: !aide.hidden}); });
   const aide = el('div', '', bloc, {hidden: true});
   el('p', '1. Ouvre d\'abord ton lien personnel :', aide);
   el('a', 'Ouvrir mon lien personnel', aide, {href: adresse, target: '_top'});
@@ -522,13 +514,6 @@ function accesPerso(adresse, titre, parent, avecQR) {
   el('p', ordinateur
     ? '2. Sur cette nouvelle page, pour un raccourci sur le bureau (Chrome) : menu ⋮, « Caster, enregistrer et partager », puis « Créer un raccourci ».'
     : '2. Sur cette nouvelle page, pour un raccourci sur l\'écran d\'accueil : sur Android (Chrome), menu ⋮ puis « Ajouter à l\'écran d\'accueil ». Sur iPhone (Safari), Partager puis « Sur l\'écran d\'accueil ».', aide);
-  bouton('Copier mon lien', aide, () => {
-    const champ = el('input', '', aide, {value: adresse, readOnly: true});
-    champ.select();
-    const ok = document.execCommand('copy');
-    if (ok) champ.remove();
-    alert(ok ? 'Lien copié.' : 'Sélectionne le lien affiché pour le copier.');
-  });
 }
 
 /** Pour l'admin : le lien d'une personne, prêt à lui être renvoyé. */
@@ -588,8 +573,8 @@ function liste(data) {
     if (/^https:\/\//.test(data.maj.lien)) el('a', 'Voir les nouveaux fichiers', m, {href: data.maj.lien, target: '_blank', rel: 'noopener'});
   }
   const acces = el('div', '', app, {className: 'carte'});
-  el('h3', 'Mon accès admin', acces);
-  accesPerso(P.url + '?api=' + P.api + '&admin=' + P.admin, data.principal ? 'Accès admin' : 'Accès co-admin : ' + data.nom, acces);
+  el('h3', data.principal ? 'Mon accès admin' : 'Mon accès co-admin', acces);
+  accesPerso(P.url + '?api=' + P.api + '&admin=' + P.admin, (data.principal ? 'Mon accès admin' : 'Mon accès co-admin') + ', à garder pour moi :', acces);
   data.signalements.forEach(s => signalement(data, s));
   if (!data.evenements.length) el('p', 'Aucun événement pour l\'instant.');
   data.evenements.forEach(ev => {
