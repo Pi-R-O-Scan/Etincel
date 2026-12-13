@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<meta name="theme-color" content="#c2410c">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Étincel'</title>
@@ -137,6 +138,11 @@ function accueil() {
   app.textContent = '';
   el('h2', 'Mes Étincel\'');
   const liste = lireListe();
+  if (liste.length === 1 && !/[?&]liste=/.test(location.search)) {  // une seule entrée : on l'ouvre directement
+    const x = liste[0];
+    location.replace(URL_PAGE + '?api=' + x.api + '&' + (x.t === 'a' ? 'admin=' : 'p=') + encodeURIComponent(x.id));
+    return;
+  }
   if (!liste.length) el('p', 'Scanne le QR code de ton événement ou ouvre ton lien personnel : tes Étincel\' s\'afficheront ici, sur ce téléphone.', app, {className: 'discret'});
   const auj = new Date().toISOString().slice(0, 10);
   liste.forEach(x => {
@@ -173,6 +179,10 @@ function appliquerPrefs() {
     Object.keys(couleurs).forEach(v => r.style.setProperty(v, 'hsl(' + h + ',' + couleurs[v][0] + '%,' + couleurs[v][1] + '%)'));
     r.dataset.theme = 'perso';
   } else r.dataset.theme = p.theme === 'turquoise' || p.theme === 'violet' ? p.theme : 'orange';
+  // barre d'état du téléphone : même couleur que les boutons du thème choisi
+  const bt = getComputedStyle(r).getPropertyValue('--bt').trim();
+  const mt = document.querySelector('meta[name="theme-color"]');
+  if (mt && bt) mt.setAttribute('content', bt);
   const z = TAILLES[p.taille] || 1;
   document.getElementById('app').style.zoom = z === 1 ? '' : z;
 }
