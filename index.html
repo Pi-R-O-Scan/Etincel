@@ -30,11 +30,18 @@
   .discret{color:var(--discret);font-size:14px;overflow-wrap:anywhere}
   .pronoms{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:var(--pale);color:var(--titre2);font-size:13px;font-weight:500}
   .qr{margin:10px 0}
-  .nomqr{margin:10px 0 2px;font-size:20px;color:var(--titre)}
+  .nomqr{margin:4px 0 2px;font-size:20px;color:var(--titre)}
   .rond{width:40px;height:40px;padding:0;margin:4px 8px 4px 0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}
   .rond svg{width:20px;height:20px;margin:0;vertical-align:0}
   .actions{display:flex;flex-wrap:wrap;align-items:center;margin:4px 0}
   .entete{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .entete .actions{margin:0;flex-wrap:nowrap}
+  .entete .rond{margin:0 0 0 8px}
+  .cliquable{cursor:pointer}
+  .cliquable:hover{text-decoration:underline}
+  .deux{display:flex;gap:10px}.deux>div{flex:1;min-width:0}
+  .sous{font-weight:700;color:var(--titre);margin:10px 0 2px}
+  #panneau .carte{background:#efeeec;border-color:#d9d5d1;box-shadow:none}
   .entete h3{margin:0}
   .ligne{padding:6px 0;border-top:1px solid var(--bord)}
   .ligne:first-of-type{border-top:0}
@@ -228,6 +235,7 @@ const ICONES = {
   telecharger: '<path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/>',
   retour: '<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
   tableur: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
+  groupe: '<circle cx="12" cy="5.5" r="2.5"/><path d="M12 8.5v6M8.5 11.5h7M12 14.5l-3 6M12 14.5l3 6"/><circle cx="4.5" cy="9.5" r="2"/><path d="M4.5 12v4.5M2 14.2h5M4.5 16.5l-2 3.5M4.5 16.5l2 3.5"/><circle cx="19.5" cy="9.5" r="2"/><path d="M19.5 12v4.5M17 14.2h5M19.5 16.5l-2 3.5M19.5 16.5l2 3.5"/>',
   pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>'
 };
 const svgIcone = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
@@ -576,27 +584,21 @@ function accesPerso(adresse, message, parent) {
     alert(ok ? 'Lien copié.' : 'Sélectionne le lien affiché pour le copier.');
   });
   partager(adresse, message, bloc, null, 'Me renvoyer mon lien');
-  const bRac = bouton('Créer un raccourci', bloc, () => { aide.hidden = !aide.hidden; voyant(bRac, {firstChild: !aide.hidden}); });
-  const aide = el('div', '', bloc, {hidden: true});
-  el('p', '1. Ouvre d\'abord ton lien personnel :', aide);
-  el('a', 'Ouvrir mon lien personnel', aide, {href: adresse, target: '_top'});
-  const ordinateur = window.matchMedia('(hover:hover) and (pointer:fine)').matches;
-  el('p', ordinateur
-    ? '2. Sur cette nouvelle page, pour un raccourci sur le bureau (Chrome) : menu ⋮, « Caster, enregistrer et partager », puis « Créer un raccourci ».'
-    : '2. Sur cette nouvelle page, pour un raccourci sur l\'écran d\'accueil : sur Android (Chrome), menu ⋮ puis « Ajouter à l\'écran d\'accueil ». Sur iPhone (Safari), Partager puis « Sur l\'écran d\'accueil ».', aide);
 }
 
 /** Pour l'admin : le lien d'une personne, prêt à lui être renvoyé. */
 /** QR code à la largeur de l'écran, avec le prénom au-dessus, puis les icônes Partager et (si besoin) Télécharger PDF. */
 function qrGrand(parent, adresse, o) {
-  if (o.nom) el('h3', o.nom, parent, {className: 'nomqr'});
+  let entete = o.entete;
+  if (!entete) { entete = el('div', '', parent, {className: 'entete'}); if (o.nom) el('h3', o.nom, entete, {className: 'nomqr'}); }
+  const rangee = el('div', '', entete, {className: 'actions'});
+  const zonePartage = el('div', '', parent);
   const qr = el('div', '', parent, {className: 'qr grand'});
   const zoom = TAILLES[lirePrefs().taille] || 1;
   const cote = Math.round(Math.max(180, Math.min(window.innerWidth - 56, 480)) / zoom);
   if (window.QRCode) new QRCode(qr, {text: adresse, width: cote, height: cote});
   if (o.note) el('p', o.note, parent, {className: 'discret'});
-  const rangee = el('div', '', parent, {className: 'actions'});
-  partager(adresse, o.message, parent, o.contact, null, rangee);
+  partager(adresse, o.message, zonePartage, o.contact, null, rangee);
   if (o.pdf) rond('telecharger', 'Télécharger PDF', rangee, () => o.pdf(qr));
   copiable(adresse, parent);
   return qr;
@@ -734,13 +736,16 @@ function liste(data) {
   if (!data.evenements.length) el('p', 'Aucun événement pour l\'instant.');
   data.evenements.forEach(ev => {
     const c = el('div', '', app, {className: 'carte'});
-    const titre = el('h3', ev.nom, c);
+    const tete = el('div', '', c, {className: 'entete'});
+    const ouvrir = () => { ouvertId = ev.id; vue = 'gerer'; persId = ''; admin(); };
+    const titre = el('h3', ev.nom, tete, {className: 'cliquable', title: 'Gérer cet événement'});
+    titre.onclick = ouvrir;
     if (ev.demandes.length) el('span', '', titre, {className: 'puce', title: 'Co-admin à valider'}).setAttribute('aria-label', 'Co-admin à valider');
+    const act = el('div', '', tete, {className: 'actions'});
+    rond('roue', 'Gérer', act, ouvrir);
+    rond('partager', 'Partager (QR code à poser sur la table)', act, () => { ouvertId = ev.id; vue = 'partage'; persId = ''; admin(); });
     el('div', jour(ev.date) + ' · ' + ETATS[ev.etat] + ' · inscriptions : ' + ev.participants.length +
       (ev.demandes.length ? ' · demandes co-admin à valider : ' + ev.demandes.length : ''), c);
-    const act = el('div', '', c, {className: 'actions'});
-    rond('roue', 'Gérer', act, () => { ouvertId = ev.id; vue = 'gerer'; persId = ''; admin(); });
-    rond('partager', 'Partager (QR code à poser sur la table)', act, () => { ouvertId = ev.id; vue = 'partage'; persId = ''; admin(); });
   });
   if (!data.peutCreer) return;
   const f = el('div', '', fNouveau, {className: 'carte'});
@@ -783,39 +788,46 @@ function signalement(data, s) {
 
 function fiche(data, ev) {
   flecheRetour(() => { ouvertId = ''; vue = ''; admin(); }, 'Retour à mes événements');
-  el('h2', ev.nom + ' (' + jour(ev.date) + ')');
+  const tete = el('div', '', app, {className: 'entete'});
+  el('h2', ev.nom + ' (' + jour(ev.date) + ')', tete);
+  let versListe = null;
+  rond('groupe', 'Aller à la liste des participant·es', tete, () => versListe && versListe.scrollIntoView({behavior: 'smooth', block: 'start'}));
   el('p', 'État : ' + ETATS[ev.etat] + '. Contacts du ' + jour(ev.debut) + ' au ' + jour(ev.fin) + '.');
   if (ev.etat !== 'clos') {
     const id = el('div', '', app, {className: 'carte'});
-    el('h3', 'Nom et date', id);
-    el('div', 'Nom de l\'événement', id); const nomEv = el('input', '', id, {value: ev.nom, maxLength: 80});
-    el('div', 'Date', id); const dateEv = el('input', '', id, {type: 'date', value: ev.date});
-    el('p', 'Les QR codes et les liens déjà donnés restent valables. Les contacts s\'ouvrent et se ferment selon la nouvelle date. Un QR code imprimé garde l\'ancienne date écrite : pense à le réimprimer.', id, {style: 'font-size:13px;opacity:.8'});
-    bouton('Enregistrer', id, () => {
-      if (confirm('Modifier le nom et la date ? Si la nouvelle date de fin est passée, les coordonnées seront effacées dans la nuit, sans retour possible.'))
-        appel('adminRenommer', [P.admin, ev.id, nomEv.value, dateEv.value], admin);
-    });
-    const mc = el('div', '', app, {className: 'carte'});
-    el('h3', 'Mode de l\'Étincel\'', mc);
+    el('div', 'Nom et date', id, {className: 'sous', style: 'margin-top:0'});
+    const nomEv = el('input', '', id, {value: ev.nom, maxLength: 80});
+    const dateEv = el('input', '', id, {type: 'date', value: ev.date});
+    el('p', 'Les QR codes et les liens déjà donnés restent valables. Un QR code imprimé garde l\'ancienne date : pense à le réimprimer.', id, {className: 'discret', style: 'font-size:13px;margin:4px 0'});
+    el('div', 'Mode de l\'Étincel\'', id, {className: 'sous'});
+    let sel = null;
     if (ev.etat === 'attente') {
-      const sel = el('select', '', mc);
+      sel = el('select', '', id);
       Object.keys(MODES).forEach(m => el('option', MODES[m][0], sel, {value: m, selected: m === (ev.mode || 'mystere')}));
-      const df = el('p', MODES[ev.mode || 'mystere'][1], mc, {className: 'discret'});
+      const df = el('p', MODES[ev.mode || 'mystere'][1], id, {className: 'discret', style: 'margin:4px 0'});
       sel.onchange = () => { df.textContent = MODES[sel.value][1]; };
-      bouton('Enregistrer', mc, () => appel('adminMode', [P.admin, ev.id, sel.value], admin));
     } else {
-      const pm = el('p', '', mc); el('b', MODES[ev.mode || 'mystere'][0], pm); pm.append(' : ' + MODES[ev.mode || 'mystere'][1]);
-      el('p', 'Le mode ne peut plus changer une fois les prises de contact ouvertes.', mc, {className: 'discret'});
+      const pm = el('p', '', id, {style: 'margin:4px 0'}); el('b', MODES[ev.mode || 'mystere'][0], pm); pm.append(' : ' + MODES[ev.mode || 'mystere'][1]);
+      el('p', 'Le mode ne peut plus changer une fois les prises de contact ouvertes.', id, {className: 'discret', style: 'margin:4px 0'});
     }
-    const t = el('div', '', app, {className: 'carte'});
-    el('h3', 'Durées', t);
-    el('div', 'Délai avant la mise en relation de l\'Étincel\' (jours)', t);
-    const delai = el('input', '', t, {type: 'number', min: 0, max: 365, value: ev.delai || 0});
-    el('div', 'Durée de l\'Étincel\' (jours)', t);
-    const jours = el('input', '', t, {type: 'number', min: 1, max: 365, value: ev.jours});
-    bouton('Enregistrer', t, () => {
-      if (confirm('Modifier les durées ? Si la nouvelle date de fin est passée, les coordonnées seront effacées dans la nuit, sans retour possible.'))
-        appel('adminDurees', [P.admin, ev.id, delai.value, jours.value], admin);
+    el('div', 'Durées', id, {className: 'sous'});
+    const deux = el('div', '', id, {className: 'deux'});
+    const g1 = el('div', '', deux), g2 = el('div', '', deux);
+    el('div', 'Délai avant mise en relation (jours)', g1, {className: 'discret'});
+    const delai = el('input', '', g1, {type: 'number', min: 0, max: 365, value: ev.delai || 0});
+    el('div', 'Durée de l\'Étincel\' (jours)', g2, {className: 'discret'});
+    const jours = el('input', '', g2, {type: 'number', min: 1, max: 365, value: ev.jours});
+    bouton('Enregistrer', id, () => {
+      const file = [];
+      const renomme = nomEv.value !== ev.nom || dateEv.value !== ev.date;
+      const dureesChangees = String(delai.value) !== String(ev.delai || 0) || String(jours.value) !== String(ev.jours);
+      if (renomme) file.push(['adminRenommer', [P.admin, ev.id, nomEv.value, dateEv.value]]);
+      if (sel && sel.value !== (ev.mode || 'mystere')) file.push(['adminMode', [P.admin, ev.id, sel.value]]);
+      if (dureesChangees) file.push(['adminDurees', [P.admin, ev.id, delai.value, jours.value]]);
+      if (!file.length) { alert('Rien n\'a changé.'); return; }
+      if ((renomme || dureesChangees) && !confirm('Enregistrer ces modifications ? Si la nouvelle date de fin est passée, les coordonnées seront effacées dans la nuit, sans retour possible.')) return;
+      const suite = i => i < file.length ? appel(file[i][0], file[i][1], () => suite(i + 1)) : admin();
+      suite(0);
     });
   }
   data.signalements.filter(s => s.eventId === ev.id).forEach(s => signalement(data, s));
@@ -832,6 +844,7 @@ function fiche(data, ev) {
   if (ev.etat !== 'clos') carteInvitation(ev);
 
   const g = el('div', '', app, {className: 'carte'});
+  versListe = g;
   const entete = el('div', '', g, {className: 'entete'});
   el('h3', 'Participant.es', entete);
   if (data.principal && (ev.mention === 'suite' || ev.participants.some(p => p.suite)))
@@ -839,13 +852,16 @@ function fiche(data, ev) {
   if (!ev.participants.length) el('p', 'Personne n\'est encore inscrit·e.', g, {className: 'discret'});
   ev.participants.forEach(p => {
     const l = el('div', '', g, {className: 'ligne'});
-    el('b', p.nom + ' ', l);
-    if (p.pronoms) el('span', p.pronoms, l, {className: 'pronoms'});
-    if (p.suite) el('span', 'd\'accord pour les prochains événements', l, {className: 'pronoms'});
-    if (p.suspendu) { const s = el('span', '', l, {className: 'pronoms', title: 'Suspendu·e pour cette Étincel\''}); s.innerHTML = svgIcone(ICONES.pause).replace('<svg ', '<svg width="13" height="13" style="vertical-align:-2px;margin:0 2px 0 6px" ') + 'suspendu·e'; }
-    const act = el('div', '', l, {className: 'actions'});
-    rond('roue', 'Gérer ' + p.nom, act, () => { persId = p.id; persVue = 'gerer'; admin(); });
+    const haut = el('div', '', l, {className: 'entete'});
+    const ouvrirP = () => { persId = p.id; persVue = 'gerer'; admin(); };
+    el('b', p.nom, haut, {className: 'cliquable', title: 'Gérer ' + p.nom}).onclick = ouvrirP;
+    const act = el('div', '', haut, {className: 'actions'});
+    rond('roue', 'Gérer ' + p.nom, act, ouvrirP);
     rond('partager', 'Lien et QR code de ' + p.nom, act, () => { persId = p.id; persVue = 'partage'; admin(); });
+    const bas = el('div', '', l, {className: 'discret'});
+    if (p.pronoms) el('span', p.pronoms + ' ', bas, {className: 'pronoms'});
+    if (p.suite) el('span', 'd\'accord pour les prochains événements ', bas, {className: 'pronoms'});
+    if (p.suspendu) { const s = el('span', '', bas, {className: 'pronoms', title: 'Suspendu·e pour cette Étincel\''}); s.innerHTML = svgIcone(ICONES.pause).replace('<svg ', '<svg width="13" height="13" style="vertical-align:-2px;margin:0 2px 0 6px" ') + 'suspendu·e'; }
   });
   if (data.principal) {
     bouton('Supprimer l\'événement', app, () => {
@@ -858,9 +874,10 @@ function fiche(data, ev) {
 /** QR code à poser sur la table : plein écran, à montrer aux participant·es. */
 function pagePartage(data, ev) {
   flecheRetour(() => { ouvertId = ''; vue = ''; admin(); }, 'Retour à mes événements');
-  el('h2', ev.nom + ' (' + jour(ev.date) + ')');
+  const tete = el('div', '', app, {className: 'entete'});
+  el('h2', ev.nom + ' (' + jour(ev.date) + ')', tete);
   el('p', 'QR code à poser sur la table', app, {className: 'discret'});
-  qrGrand(app, P.url + '?api=' + P.api + '&e=' + ev.id, {message: 'Rejoins l\'Étincel\' « ' + ev.nom + ' » :', pdf: qr => pdfQR(ev, qr)});
+  qrGrand(app, P.url + '?api=' + P.api + '&e=' + ev.id, {entete: tete, message: 'Rejoins l\'Étincel\' « ' + ev.nom + ' » :', pdf: qr => pdfQR(ev, qr)});
 }
 
 /** Roue dentée d'un·e participant·e : données, suspension, exclusion, suppression. */
@@ -920,9 +937,10 @@ function pagePartagePers(data, ev, p) {
 
 function carteInvitation(ev) {
   const c = el('div', '', app, {className: 'carte'});
-  el('h3', 'QR code pour les co-admins', c);
+  const tete = el('div', '', c, {className: 'entete'});
+  el('h3', 'QR code pour les co-admins', tete);
   el('p', 'À montrer aux futur·es co-admins uniquement. Chaque demande est à valider avant de donner accès.', c, {className: 'discret'});
-  qrGrand(c, P.url + '?api=' + P.api + '&e=' + ev.id + '&invite=' + ev.invitation, {
+  qrGrand(c, P.url + '?api=' + P.api + '&e=' + ev.id + '&invite=' + ev.invitation, {entete: tete,
     message: 'Invitation co-admin pour l\'Étincel\' « ' + ev.nom + ' » :', pdf: qr => pdfQR(ev, qr, true)});
   ev.demandes.forEach(d => {
     const l = el('div', '', c);
