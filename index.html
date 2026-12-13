@@ -877,7 +877,7 @@ function pagePartage(data, ev) {
   const tete = el('div', '', app, {className: 'entete'});
   el('h2', ev.nom + ' (' + jour(ev.date) + ')', tete);
   el('p', 'QR code à poser sur la table', app, {className: 'discret'});
-  qrGrand(app, P.url + '?api=' + P.api + '&e=' + ev.id, {entete: tete, message: 'Rejoins l\'Étincel\' « ' + ev.nom + ' » :', pdf: qr => pdfQR(ev, qr)});
+  qrGrand(app, P.url + '?api=' + P.api + '&e=' + ev.id, {entete: tete, message: 'Rejoins l\'Étincel\' « ' + ev.nom + ' du ' + jour(ev.date) + ' » :', pdf: qr => pdfQR(ev, qr)});
 }
 
 /** Roue dentée d'un·e participant·e : données, suspension, exclusion, suppression. */
@@ -941,7 +941,7 @@ function carteInvitation(ev) {
   el('h3', 'QR code pour les co-admins', tete);
   el('p', 'À montrer aux futur·es co-admins uniquement. Chaque demande est à valider avant de donner accès.', c, {className: 'discret'});
   qrGrand(c, P.url + '?api=' + P.api + '&e=' + ev.id + '&invite=' + ev.invitation, {entete: tete,
-    message: 'Invitation co-admin pour l\'Étincel\' « ' + ev.nom + ' » :', pdf: qr => pdfQR(ev, qr, true)});
+    message: 'Invitation co-admin pour l\'Étincel\' « ' + ev.nom + ' du ' + jour(ev.date) + ' » :', pdf: qr => pdfQR(ev, qr, true)});
   ev.demandes.forEach(d => {
     const l = el('div', '', c);
     el('b', 'Demande de ' + d.nom, l);
