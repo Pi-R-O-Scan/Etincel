@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "messages": [
+    {
+      "id": "mmxntjjxh",
+      "actif": true,
+      "titre": "Nouvelle version disponible",
+      "texte": "Une mise à jour d'Étincel' est disponible. Pense à mettre à jour ton script.",
+      "roles": [
+        "admin",
+        "participant"
+      ],
+      "langues": [],
+      "modes": [],
+      "debut": "",
+      "fin": "",
+      "affichages": 1,
+      "couleur": "violet",
+      "bouton": {
+        "actif": true,
+        "texte": "Voir comment faire",
+        "lien": "https://etincel-app.github.io/installer.html#maj"
+      }
+    }
+  ]
+}
